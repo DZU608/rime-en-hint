@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large generated bundles (publish via GitHub Releases instead)
+dist/bundles/
+dist/tmp/
+*.tmp
+
+# Local BYOK AI API keys & personal translation cache
+tools/ai_config.json
+tools/ai_cache.json

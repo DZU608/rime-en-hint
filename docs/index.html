@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="vercel-silver">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="词影 · Rime En-Hint 在线词库打包器：纯浏览器离线运行，勾选考纲或导入生词本，一键生成全平台 Rime 中英提示补丁 ZIP。">
+  <title>词影 · Rime En-Hint — 在线词库定制与打包器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D1D1F'/%3E%3Ctext x='32' y='41' font-size='28' font-family='system-ui,sans-serif' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3E%E8%AF%8D%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">词</span>
+        <span>词影 · Rime En-Hint <span class="brand-sub">在线打包器</span></span>
+      </a>
+      <div class="nav-actions">
+        <div class="theme-pills" role="group" aria-label="切换主题配色">
+          <button type="button" class="theme-pill" data-theme-btn="vercel-silver" aria-pressed="true">极净银</button>
+          <button type="button" class="theme-pill" data-theme-btn="linear-indigo" aria-pressed="false">午夜靛</button>
+          <button type="button" class="theme-pill" data-theme-btn="dark-sage" aria-pressed="false">静奢苔</button>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnOpenGuide">五端安装指南</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="hero-badge">100% 浏览器本地离线生成 · 零上传 · 全平台 Rime 通用</div>
+      <h1>打中文时，在候选旁静默浮现英文</h1>
+      <p>
+        上屏仍是纯中文，不打扰日常聊天；支持 Android / Windows / macOS / iOS / Linux 五端与全拼、双拼、九键。
+        勾选考纲词库或贴入个人生词本，一键导出即用补丁 <code>.zip</code>。
+      </p>
+    </section>
+
+    <!-- Live Candidate Bar Simulator -->
+    <section class="card" aria-labelledby="simTitle">
+      <div class="sim-toolbar">
+        <div>
+          <h2 id="simTitle" style="margin:0;font-size:17px;">实时候选栏模拟器</h2>
+          <span style="font-size:12.5px;color:var(--text-3);">切换皮肤、输入中文，实时预览下方已选词库与显示格式效果</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="seg-group" role="group" aria-label="切换候选栏皮肤">
+            <button type="button" class="seg-btn" data-skin="android" aria-pressed="true">Android 极简</button>
+            <button type="button" class="seg-btn" data-skin="macos" aria-pressed="false">macOS 鼠须管</button>
+            <button type="button" class="seg-btn" data-skin="windows" aria-pressed="false">Windows 小狼毫</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnToggleHint" aria-pressed="true">英开</button>
+        </div>
+      </div>
+
+      <div class="sim-input-row">
+        <input id="simInput" class="text-input" type="text" value="苹果 学习 算法 隐私 放弃" placeholder="输入或粘贴中文词语（空格分隔），实时查当前合并词库…" aria-label="模拟候选中文输入">
+        <div class="chip-row" aria-label="快捷示例词">
+          <button type="button" class="chip" data-demo="苹果 香蕉 咖啡 学习 工作">日常高频</button>
+          <button type="button" class="chip" data-demo="放弃 坚持 效率 自由 梦想">考试核心</button>
+          <button type="button" class="chip" data-demo="算法 缓存 编译 重构 大模型" data-demo-pack="cs">程序员/AI</button>
+          <button type="button" class="chip" data-demo="松弛感 平替 寄了 红温 下头 离谱 摸鱼" data-demo-pack="slang">口语热词</button>
+          <button type="button" class="chip" data-demo="开源 隐私 离线 一点 一样">防噪音实测</button>
+        </div>
+      </div>
+
+      <div class="cand-stage">
+        <div id="candBar" class="cand-bar skin-android" role="region" aria-live="polite" aria-label="Rime 候选栏预览">
+          <div class="cand-preedit">
+            <span id="simPreedit">rime_ice · 实时预览</span>
+            <span id="simStatusPill" class="cand-status-pill">英开 · 零延迟离线</span>
+          </div>
+          <div id="candList" class="cand-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Pack Mixer -->
+    <section class="section" aria-labelledby="packTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="packTitle">1. 选择并混搭考纲词库（可多选，自动去重）</h2>
+          <p>点击卡片即在本地动态加载对应词库，右侧配置可实时生效</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="btnPresetStudent">学生常用 (四级+六级)</button>
+          <button type="button" class="btn btn-sm" id="btnPresetDev">开发者 (全量+CS/AI)</button>
+          <button type="button" class="btn btn-sm" id="btnPresetDaily">口语+全量</button>
+          <button type="button" class="btn btn-sm" id="btnClearPacks">清空</button>
+        </div>
+      </div>
+      <div id="packGrid" class="pack-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- 2. Custom Wordlist & Schema Config -->
+    <section class="section two-col">
+      <div class="card">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div>
+            <h2>2. 个人生词本覆盖（可选）</h2>
+            <p>支持空格、Tab 或逗号分隔：<code>中文 英文</code> 或 <code>中文 英文 音标</code></p>
+          </div>
+          <span id="customCountBadge" class="status-badge">0 条自定义</span>
+        </div>
+        <textarea id="customInput" class="textarea" spellcheck="false" placeholder="例如：&#10;上下文 context /'kɒntekst/&#10;摸鱼 slack off&#10;大模型 LLM&#10;备忘录,memo"></textarea>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖入或点击选择 txt/csv 生词本文件">
+          拖入本地 <code>.txt</code> / <code>.csv</code> 文件，或点击选择（全程不上传服务器）
+          <input id="fileInput" type="file" accept=".txt,.csv,.tsv" hidden>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="userMode" value="separate" checked>
+            导出为独立 <code>lua/en_hint_user.lua</code>（推荐，升级词库不丢失）
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="userMode" value="merge">
+            直接合并进主词典
+          </label>
+        </div>
+        <div id="customConflictLine" class="hint-line"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div>
+            <h2>3. 目标方案与显示参数</h2>
+            <p>自动生成对应 <code>*.custom.yaml</code> 补丁，直接覆盖即可</p>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="optFormat">英文提示样式</label>
+            <select id="optFormat" class="select">
+              <option value="plain">纯文本（apple）</option>
+              <option value="brackets">方括号（[apple]）</option>
+              <option value="parens">圆括号（(apple)）</option>
+              <option value="dot">圆点前置（· apple）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="optPhonetic">默认显示音标</label>
+            <select id="optPhonetic" class="select">
+              <option value="false">关闭（推荐，简洁耐看）</option>
+              <option value="true">开启（apple /'æpl/）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="optReset">初始开关状态</label>
+            <select id="optReset" class="select">
+              <option value="1">默认「英开」</option>
+              <option value="0">默认「英关」</option>
+              <option value="remember">不设 reset（配合 save_options 记住开关）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="optMinChars">最短触发字数</label>
+            <select id="optMinChars" class="select">
+              <option value="2">2 字起（过滤单字噪音）</option>
+              <option value="1">1 字起</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="optMaxCands">单页最多注释候选数</label>
+            <select id="optMaxCands" class="select">
+              <option value="8">前 8 个候选</option>
+              <option value="5">前 5 个候选</option>
+              <option value="0">不限制</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="optHotkey">桌面端快捷键补丁</label>
+            <select id="optHotkey" class="select">
+              <option value="no" selected>不附带（推荐，避免覆盖已有配置）</option>
+              <option value="yes">附带参考模板 default.custom.yaml.example</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div style="font-size:13px;font-weight:600;color:var(--text-2);">要生成补丁的输入方案</div>
+          <div id="schemaGrid" class="check-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Optional BYOK AI Translation & Auto-Cache Plugin -->
+    <section class="section card" aria-labelledby="aiPluginTitle">
+      <div class="section-head" style="margin-bottom:10px;">
+        <div>
+          <h2 id="aiPluginTitle">可选插件 · AI 一键查词并自动缓存（自带 API Key）</h2>
+          <p>核心输入法保持 100% 纯离线；这里仅在你手动点击时调用你自己的接口，翻译结果永久缓存本地，绝不重复计费翻译。</p>
+        </div>
+        <span id="aiCacheBadge" class="status-badge">已缓存 0 条</span>
+      </div>
+
+      <details id="aiConfigDetails" class="ai-config-details">
+        <summary>配置 AI 接口（DeepSeek / 硅基流动 / OpenAI / 本地 Ollama / 任意兼容接口）</summary>
+        <div class="ai-config-body">
+          <div class="chip-row" aria-label="快速预设接口">
+            <button type="button" class="chip" data-ai-preset="deepseek">DeepSeek</button>
+            <button type="button" class="chip" data-ai-preset="siliconflow">硅基流动</button>
+            <button type="button" class="chip" data-ai-preset="openai">OpenAI</button>
+            <button type="button" class="chip" data-ai-preset="ollama">本地 Ollama</button>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="aiBaseUrl">Base URL（OpenAI 兼容）</label>
+              <input id="aiBaseUrl" class="text-input" type="url" placeholder="https://api.deepseek.com/v1">
+            </div>
+            <div class="field">
+              <label for="aiModel">模型名</label>
+              <input id="aiModel" class="text-input" type="text" placeholder="deepseek-chat">
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="aiApiKey">API Key（仅存本机浏览器 localStorage，不上传任何第三方服务器；本地 Ollama 可留空）</label>
+              <div class="ai-row">
+                <input id="aiApiKey" class="text-input" type="password" autocomplete="off" placeholder="sk-...">
+                <button type="button" class="btn btn-sm" id="btnSaveAiCfg">保存配置</button>
+                <button type="button" class="btn btn-sm" id="btnClearAiKey">清除本地 Key</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="ai-row">
+        <input id="aiQueryInput" class="text-input" type="text" placeholder="输入想翻译的中文词或热词（空格或逗号分隔，按回车触发），例如：乐子 魔怔 低质 碳水…" aria-label="要使用 AI 翻译并缓存的中文词语">
+        <button type="button" class="btn btn-primary" id="btnAiTranslate">AI 一键翻译并缓存</button>
+        <button type="button" class="btn btn-sm" id="btnAiSyncUser">全部同步到生词本</button>
+      </div>
+      <div class="ai-row" style="margin-top:8px;justify-content:space-between;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);cursor:pointer;">
+          <input type="checkbox" id="aiForceOverride">
+          已收录词也强制重新翻译（默认跳过内置词库与缓存，帮你省额度）
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btnAiImportJson">导入缓存 JSON</button>
+          <input id="aiImportFile" type="file" accept=".json" hidden>
+        </div>
+      </div>
+      <div id="aiStatusLine" class="ai-status" role="status" aria-live="polite"></div>
+
+      <div id="aiCacheWrap" hidden>
+        <div class="ai-row" style="justify-content:space-between;margin-top:10px;">
+          <span style="font-size:12.5px;color:var(--text-3);">已缓存的 AI 词条（下次输入同名中文词直接命中本地缓存，0 次 API 请求）</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnAiExportJson">导出缓存 JSON</button>
+            <button type="button" class="btn btn-sm" id="btnAiClearCache">清空缓存</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:220px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:18%;">中文</th>
+                <th style="width:24%;">英文</th>
+                <th style="width:20%;">音标</th>
+                <th style="width:28%;">释义</th>
+                <th style="width:10%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="aiCacheBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Dictionary Search Explorer -->
+    <section class="section card" aria-labelledby="exploreTitle">
+      <div class="section-head" style="margin-bottom:8px;">
+        <div>
+          <h2 id="exploreTitle">4. 词库检视器（下载前先搜一遍质量）</h2>
+          <p>支持搜中文或英文，实时验证合并与自定义覆盖后的结果</p>
+        </div>
+        <span id="exploreCount" class="hint-line" style="margin:0;"></span>
+      </div>
+      <input id="searchInput" class="text-input" style="width:100%;" type="search" placeholder="输入中文或英文关键词检索，例如：苹果、abandon、algorithm、隐私…" aria-label="检索合并词库">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:26%;">中文候选</th>
+              <th style="width:28%;">英文提示</th>
+              <th style="width:26%;">音标</th>
+              <th style="width:20%;">来源</th>
+            </tr>
+          </thead>
+          <tbody id="exploreBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Export Dock -->
+  <div class="export-dock" role="region" aria-label="导出操作栏">
+    <div class="export-dock-inner">
+      <div class="stats-summary">
+        <span>已选词条：<strong id="statTotal">0</strong></span>
+        <span>Lua 体积：<strong id="statLuaKB">0 KB</strong></span>
+        <span>预估 ZIP：<strong id="statZipKB">0 KB</strong></span>
+        <span>已选方案：<strong id="statSchemas">1</strong></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btnDownloadLua">仅下载 Lua 词典</button>
+        <button type="button" class="btn btn-primary" id="btnDownloadZip">一键下载完整补丁 ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native Accessible Install Guide Modal -->
+  <dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideHeading">
+    <div class="dialog-head">
+      <h3 id="guideHeading">五端安装与部署指南</h3>
+      <button type="button" class="btn btn-sm" id="btnCloseGuide" aria-label="关闭安装指南">关闭</button>
+    </div>
+    <div class="dialog-body">
+      <div class="seg-group" role="tablist" aria-label="选择平台">
+        <button type="button" class="seg-btn" role="tab" data-platform="android" aria-selected="true">Android</button>
+        <button type="button" class="seg-btn" role="tab" data-platform="windows" aria-selected="false">Windows</button>
+        <button type="button" class="seg-btn" role="tab" data-platform="macos" aria-selected="false">macOS</button>
+        <button type="button" class="seg-btn" role="tab" data-platform="ios" aria-selected="false">iOS</button>
+        <button type="button" class="seg-btn" role="tab" data-platform="linux" aria-selected="false">Linux</button>
+      </div>
+      <div id="guideContent" style="margin-top:16px;"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/manifest.js"></script>
+  <script src="data/templates.js"></script>
+  <script src="zip.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

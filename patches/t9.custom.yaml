@@ -1,0 +1,14 @@
+# 词影 · Rime En-Hint patch for 中文九键（仓输入法 / 元书输入法）
+patch:
+  "switches/@next":
+    name: en_hint
+    states: [ 英关, 英开 ]
+    reset: 1
+  "engine/filters/@before last": lua_filter@*en_hint_filter
+  en_hint:
+    min_chars: 2
+    max_chars: 6
+    max_candidates: 6
+    show_phonetic: false
+    format: plain
+    separator: " · "

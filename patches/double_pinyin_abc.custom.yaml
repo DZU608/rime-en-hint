@@ -1,0 +1,14 @@
+# 词影 · Rime En-Hint patch for 智能 ABC 双拼
+patch:
+  "switches/@next":
+    name: en_hint
+    states: [ 英关, 英开 ]
+    reset: 1
+  "engine/filters/@before last": lua_filter@*en_hint_filter
+  en_hint:
+    min_chars: 2
+    max_chars: 6
+    max_candidates: 8
+    show_phonetic: false
+    format: plain
+    separator: " · "

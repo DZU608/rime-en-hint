@@ -1,0 +1,9 @@
+# 可选：全局开关记忆 & 桌面端一键快捷键 Ctrl+Shift+E 切换「英开 / 英关」
+# 提示：若你希望记住开关状态，请同时移除各 *.custom.yaml 中的 `reset: 1`。
+# 如果你已有 default.custom.yaml，请将下面两个键手动合并进去。
+patch:
+  "switcher/save_options/@next": en_hint
+  "key_binder/bindings/@next":
+    when: always
+    accept: Control+Shift+E
+    toggle: en_hint
